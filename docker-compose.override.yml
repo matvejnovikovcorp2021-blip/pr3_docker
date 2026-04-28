@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  web:
+    # Для разработки монтируем код локально (горячая перезагрузка)
+    volumes:
+      - ./app.py:/app/app.py
+      - ./requirements.txt:/app/requirements.txt
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+      - DB_TYPE=all
+    # Переопределяем команду для режима разработки с авто-перезагрузкой
+    command: python -m flask run --host=0.0.0.0 --port=5000 --debug
+    # Открываем дополнительные порты для дебага
+    ports:
+      - "5001:5000"  # Альтернативный порт для разработки
+
+  # Для разработки можно добавить phpMyAdmin для MySQL
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    environment:
+      - PMA_HOST=mysql
+      - PMA_PORT=3306
+    ports:
+      - "8080:80"
+    networks:
+      - app-network
+    depends_on:
+      - mysql
+
+  # Админка для PostgreSQL
+  pgadmin:
+    image: dpage/pgadmin4
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@admin.com
+      - PGADMIN_DEFAULT_PASSWORD=admin
+    ports:
+      - "5050:80"
+    networks:
+      - app-network
+    depends_on:
+      - postgres
+
+  # Redis Commander для визуального управления Redis
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8081:8081"
+    networks:
+      - app-network
+    depends_on:
+      - redis
